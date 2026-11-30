@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>Vehicle Service Scout · Special Projects · Christopher Hamm</title>
+<meta name="description" content="An open-source agent skill that checks NHTSA recalls, builds a fair-price baseline, and ranks 5 local auto shops' quotes.">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Vehicle Service Scout">
+<meta property="og:description" content="An open-source agent skill that checks NHTSA recalls, builds a fair-price baseline, and ranks 5 local auto shops' quotes.">
+<meta property="og:url" content="https://christopherhamm.com/projects/special/vehicle-service-scout/">
+<meta property="og:image" content="https://christopherhamm.com/projects/special/vehicle-service-scout/img/01-dashboard-overview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico">
+<link href="https://fonts.googleapis.com/css?family=Rokkitt:400,700|Lato:400,300" rel="stylesheet">
+<link rel="stylesheet" href="/projects/projects.css">
+</head>
+<body>
+<div class="wrap">
+	<header class="masthead">
+		<p class="crumbs"><a href="/">christopherhamm.com</a><span>/</span><a href="/projects/">projects</a><span>/</span><a href="/projects/special/">special</a><span>/</span>vehicle-service-scout</p>
+		<h1>Vehicle Service Scout</h1>
+		<p class="tagline">An agent skill that tells you what a car repair should cost before you call a shop.</p>
+		<div class="meta">
+			<span><span class="badge">Shipped</span></span>
+			<span>Opened 30 Nov 2026</span>
+			<span>Owner: Christopher Hamm</span>
+			<span>Artifacts: 6 screenshots · <a href="https://github.com/webhamm/vehicle-service-scout">source on GitHub</a></span>
+		</div>
+	</header>
+
+	<p class="notice">Unlisted. Screenshots come from a demo session with fictional shops and sample quotes. The NHTSA recall and complaint data is real public data.</p>
+
+	<main>
+		<section>
+			<h2>The idea in one paragraph</h2>
+			<p class="lede">Tell it your vehicle, ZIP code, and the job (or the symptom). It checks free NHTSA data for open safety recalls, builds a transparent fair-price baseline (parts, labor, shop supplies, environmental fees, tax), finds five local shops, scans their websites for certifications, warranty terms, and quote forms, drafts quote-request emails for you to send, and ranks every quote that comes back against the baseline. The result is a single-file HTML dashboard with live weight sliders.</p>
+			<p>It is built on the open <code>SKILL.md</code> standard with zero third-party Python dependencies, so the same skill runs in Claude Code, Gemini CLI / Antigravity, OpenClaw, or straight from the terminal.</p>
+		</section>
+
+		<section>
+			<h2>Screenshots</h2>
+			<div class="gallery">
+				<figure>
+					<a href="img/01-dashboard-overview.png"><img src="img/01-dashboard-overview.png" alt="Dashboard overview: NHTSA recall alert, fair-price estimate, live ranking weights, and five ranked shops" loading="lazy"></a>
+					<figcaption><b>1. One page.</b> Recall check, fair-price range, live weights, and five shops ranked against the baseline.</figcaption>
+				</figure>
+				<figure>
+					<a href="img/02-fair-price-baseline.png"><img src="img/02-fair-price-baseline.png" alt="Fair-price baseline: low, expected, and high totals with a parts, labor, supplies, fees, and tax breakdown" loading="lazy"></a>
+					<figcaption><b>2. Fair price first.</b> Parts with shop markup, labor hours times the local rate, shop supplies, environmental fees, and tax, so you have an anchor before anyone quotes.</figcaption>
+				</figure>
+				<figure>
+					<a href="img/03-ranked-shops.png"><img src="img/03-ranked-shops.png" alt="Ranked shop table with Great Deal, Fair Price, Suspiciously Low, and Above Market badges" loading="lazy"></a>
+					<figcaption><b>3. Every quote gets a verdict.</b> A $249 quote on a roughly $560 job is flagged <i>Suspiciously Low</i>, not <i>Great Deal</i>. The dealer at $895 is <i>Above Market</i>.</figcaption>
+				</figure>
+				<figure>
+					<a href="img/04-live-weights-closest.png"><img src="img/04-live-weights-closest.png" alt="Live ranking weights switched to the Closest preset, with the shop table re-ranked" loading="lazy"></a>
+					<figcaption><b>4. Your priorities, your ranking.</b> Presets and sliders for price, reviews, BBB trust, distance, and responsiveness re-rank the shops live in the browser.</figcaption>
+				</figure>
+				<figure>
+					<a href="img/05-draft-rfq-email.png"><img src="img/05-draft-rfq-email.png" alt="Draft quote-request email asking for an itemized estimate" loading="lazy"></a>
+					<figcaption><b>5. Draft-only outreach.</b> It writes the itemized quote request; you send it. Nothing is emailed on your behalf.</figcaption>
+				</figure>
+				<figure>
+					<a href="img/06-cli-pipeline.png"><img src="img/06-cli-pipeline.png" alt="Terminal running the recalls, estimate, and score commands" loading="lazy"></a>
+					<figcaption><b>6. The CLI underneath.</b> Recalls, estimate, and score from the terminal. Python standard library only.</figcaption>
+				</figure>
+			</div>
+		</section>
+
+		<section>
+			<h2>Design choices</h2>
+			<ul>
+				<li><b>Zero dependencies.</b> Python 3.10+ standard library only; nothing to install beyond the skill folder.</li>
+				<li><b>One skill, many agents.</b> The same <code>SKILL.md</code> bundle works in Claude Code, Gemini CLI / Antigravity, and OpenClaw.</li>
+				<li><b>Human in the loop.</b> Quote requests are drafts. The person decides what gets sent.</li>
+				<li><b>Sanity checks, not just sorting.</b> Quotes far below the baseline are treated as a warning sign, not a win.</li>
+				<li><b>Free data first.</b> NHTSA recalls and complaints need no key; Google Places is optional.</li>
+			</ul>
+		</section>
+	</main>
+
+	<footer>
+		<span>Christopher Hamm · unlisted · last updated 30 Nov 2026</span>
+		<a href="/projects/special/">Special Projects</a>
+	</footer>
+</div>
+</body>
+</html>
