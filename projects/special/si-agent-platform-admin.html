@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>SI Agent Platform: Admin Guide · Special Projects · Christopher Hamm</title>
+<link rel="icon" href="/favicon.ico">
+<link href="https://fonts.googleapis.com/css?family=Rokkitt:400,700|Lato:400,300" rel="stylesheet">
+<link rel="stylesheet" href="/projects/projects.css">
+</head>
+<body>
+<div class="wrap">
+	<header class="masthead">
+		<p class="crumbs"><a href="/">christopherhamm.com</a><span>/</span><a href="/projects/">projects</a><span>/</span><a href="/projects/special/">special</a><span>/</span>si-agent-platform-admin</p>
+		<h1>SI Agent Platform: Admin Guide</h1>
+		<p class="tagline">What it takes to run an agent harness for a team: access, spend, and whether the work is any good.</p>
+		<div class="meta">
+			<span><span class="badge">Guide</span></span>
+			<span>Opened 12 Nov 2026</span>
+			<span>Owner: Christopher Hamm</span>
+			<span>Artifacts: 9 admin console screenshots, 46-page PDF</span>
+		</div>
+	</header>
+
+	<p class="notice">Unlisted working page. The screenshots come from a new local install with sample names, so most lists are empty.</p>
+
+	<main>
+		<section>
+			<h2>The idea in one paragraph</h2>
+			<p class="lede">The SI Agent Platform takes a request in plain words, triages it, plans it, runs agents against a repository, checks the result, and hands a person something to approve. That is the user's view. This page is the other view: the admin console behind it, and a strategy for the person who has to keep it safe, affordable, and worth trusting once more than one person is using it.</p>
+			<p>The <a href="/projects/special/si-universal-agent.html">SI-Universal-Agent discussion</a> argued that the harness matters more than the model. This is a working harness seen from the operator's chair, which is where that claim gets tested.</p>
+			<p><a href="/projects/special/docs/si-agent-platform-admin-guide.pdf"><b>Download the full admin guide (PDF, 46 pages, 2.7 MB)</b></a>: nine modules covering every admin page, with the strategy guide as module 9.</p>
+		</section>
+
+		<section>
+			<h2>The job is three questions</h2>
+			<p>The console has nineteen pages. Almost every one of them answers one of three questions, and sorting them this way makes the console much easier to hold in your head.</p>
+			<div class="facts">
+				<div>
+					<h3>Who can do what?</h3>
+					<ul>
+						<li>Users</li>
+						<li>Business Units, Home BUs, Ownerless Teams</li>
+						<li>API Keys</li>
+						<li>Org Baseline</li>
+						<li>Repositories (maintainers)</li>
+					</ul>
+				</div>
+				<div>
+					<h3>What is it costing?</h3>
+					<ul>
+						<li>Tasks</li>
+						<li>Cost Aggregates</li>
+						<li>User Quotas</li>
+						<li>Automations</li>
+					</ul>
+				</div>
+			</div>
+			<div class="callout">
+				<p><b>Is the work any good?</b> Decisions, Outcomes, Repositories (Quality), Memories, Context Preview, Knowledge Repos, and the Eval Dataset. This is the largest group.</p>
+			</div>
+		</section>
+
+		<section>
+			<h2>The console in nine screens</h2>
+
+			<h3>Who can do what</h3>
+			<div class="gallery">
+				<figure>
+					<a href="/projects/special/img/admin/01-overview.png"><img src="/projects/special/img/admin/01-overview.png" alt="Admin Overview page: counts of repositories, memories and tasks, with the full admin navigation down the left side" loading="lazy"></a>
+					<figcaption><b>1. Overview.</b> Repository, memory, and task counts at a glance. The left nav is the whole console: nineteen pages, from Tasks to Automations.</figcaption>
+				</figure>
+				<figure>
+					<a href="/projects/special/img/admin/02-users.png"><img src="/projects/special/img/admin/02-users.png" alt="Users page: a table of people with a role dropdown, active flag, last login and a Deactivate action" loading="lazy"></a>
+					<figcaption><b>2. Users.</b> Two roles only, user and admin. People join by signing in; there is nothing to invite. The role dropdown saves at once with no confirmation, and the last active admin can't be demoted or deactivated.</figcaption>
+				</figure>
+				<figure>
+					<a href="/projects/special/img/admin/09-api-keys-create.png"><img src="/projects/special/img/admin/09-api-keys-create.png" alt="Create Service API Key dialog with fields for service name, description, permissions and allowed domains" loading="lazy"></a>
+					<figcaption><b>3. Service keys.</b> A key is limited to a scope's list of endpoints, and a chat-worker key acts on behalf of a named person inside its allowed email domains. That includes admins, so the domain list is the control that matters.</figcaption>
+				</figure>
+			</div>
+
+			<h3>What it costs</h3>
+			<div class="gallery">
+				<figure>
+					<a href="/projects/special/img/admin/03-user-quotas-selected.png"><img src="/projects/special/img/admin/03-user-quotas-selected.png" alt="User Quotas page with one person selected: a table of four limits showing effective, override and default values, an edit form, and a Kill switch button" loading="lazy"></a>
+					<figcaption><b>4. User Quotas.</b> Four limits per person: concurrent tasks, daily tasks, daily budget, and per-task budget. Each shows the effective value, any override, and the default. The Kill switch refuses new work but does not stop what is already running.</figcaption>
+				</figure>
+				<figure>
+					<a href="/projects/special/img/admin/04-tasks.png"><img src="/projects/special/img/admin/04-tasks.png" alt="Admin Tasks page: a spend summary with total and average cost, most expensive tasks and most active people, above a filterable task list" loading="lazy"></a>
+					<figcaption><b>5. Tasks.</b> The spend summary sits above the list: total, average per task, the most expensive tasks, the most active people. Costs are the provider's reported figures, recorded per task, attempt, agent, and model.</figcaption>
+				</figure>
+			</div>
+
+			<h3>Whether the work is any good</h3>
+			<div class="gallery">
+				<figure>
+					<a href="/projects/special/img/admin/05-decisions.png"><img src="/projects/special/img/admin/05-decisions.png" alt="Decision Log page: rows for intake route, tier 1 verify, triage and plan build, each with agent, outcome, confidence and a summary" loading="lazy"></a>
+					<figcaption><b>6. Decisions.</b> Every decision the pipeline makes is logged with its evidence: triage and its confidence, the plan, each QA review, each pause and its reason, each approval. Enter a task id and you get that task's whole story. This is the answer to "why did it do that?"</figcaption>
+				</figure>
+				<figure>
+					<a href="/projects/special/img/admin/06-memories.png"><img src="/projects/special/img/admin/06-memories.png" alt="Memories page: totals, Browse and Semantic Search tabs, a Filters button and a New Memory button" loading="lazy"></a>
+					<figcaption><b>7. Memories.</b> Agents learn short lessons about a repository from completed tasks, and the two most relevant are given to later tasks there. An admin can browse them, search them by meaning, correct them, and archive the wrong ones.</figcaption>
+				</figure>
+				<figure>
+					<a href="/projects/special/img/admin/07-memories-new.png"><img src="/projects/special/img/admin/07-memories-new.png" alt="Create Memory dialog: organization, repository, content, category, agent type and a confidence slider at 50 percent" loading="lazy"></a>
+					<figcaption><b>8. A memory, by hand.</b> One repository, one fact an agent can act on, and a confidence. Because only two reach a task, a few precise memories do more than many vague ones.</figcaption>
+				</figure>
+				<figure>
+					<a href="/projects/special/img/admin/08-repositories.png"><img src="/projects/special/img/admin/08-repositories.png" alt="Repositories page: a searchable list of repositories with descriptions and default branches" loading="lazy"></a>
+					<figcaption><b>9. Repositories.</b> Each repository opens to its memories, its secrets, and its Quality tab: how the pull requests the platform opened actually fared, from clean merge to rejected.</figcaption>
+				</figure>
+			</div>
+		</section>
+
+		<section>
+			<h2>The strategy in brief</h2>
+			<p>The full version is module 9 of the PDF. These are the parts I would keep if I could keep only a page.</p>
+
+			<h3>The first week, in order</h3>
+			<ol>
+				<li><b>Make two admins, not one.</b> One admin on leave means nobody can stop someone's spend.</li>
+				<li><b>Back up the secrets master key before anyone stores a secret.</b> Lose it and every stored secret is unreadable. Nothing recovers them.</li>
+				<li><b>Set the settings that fail silently.</b> Without a system GitHub token, an embedding service, and warning-level logs, whole features are simply absent and no page says so.</li>
+				<li><b>Cap spend before the first real task.</b></li>
+				<li><b>Create business units from identity-provider groups</b>, each with two product owners.</li>
+				<li><b>Name maintainers for the repositories that need secrets</b>, so those requests stop coming to you.</li>
+				<li><b>Register the first few knowledge repositories and reindex them at once.</b></li>
+				<li><b>Run one task yourself and read its story in Decisions.</b></li>
+			</ol>
+
+			<h3>Hand off what you can</h3>
+			<p>An admin who does everything becomes the bottleneck. The product already splits the work: product owners govern their business unit, maintainers own a repository's secrets, team Owners own their team, and each person owns their own connections. The admin keeps the appointments: who the owners and maintainers are.</p>
+
+			<h3>Controlling spend: the least force that works</h3>
+			<ol>
+				<li><b>Ask the owner.</b> Most surprising costs have a reason.</li>
+				<li><b>Lower their limits.</b> Applies to new work only.</li>
+				<li><b>Disable the automation</b>, if one is the cause.</li>
+				<li><b>Kill switch.</b> Refuses new tasks; running ones continue.</li>
+				<li><b>Archive the running tasks.</b> This is what actually cancels work in flight.</li>
+				<li><b>Deactivate the person.</b> For access, not for a spending problem.</li>
+			</ol>
+
+			<h3>When to loosen review</h3>
+			<p>The platform's own principle is that autonomy is earned. Start with people reviewing everything, and remove a review only where the outcome data shows it adds nothing: mostly clean merges, over a meaningful number of pull requests, with few reopened tasks.</p>
+			<div class="callout">
+				<p>The catch is worth knowing before the data tempts you. Auto-approve opens no pull request and records no outcome, so turning it on removes the very evidence you would use to check it was a good idea.</p>
+			</div>
+		</section>
+
+		<section>
+			<h2>What this says about the harness argument</h2>
+			<p>The SI-Universal-Agent page listed things to argue about. Running a real harness gives a partial answer to three of them. These are my readings, not settled conclusions.</p>
+			<ul>
+				<li><b>Cost visibility.</b> That prototype counted model calls but not dollars. Here every call's cost is recorded and budgets are a first-class limit, per task and per day. The gap that remains is a per-person cost view.</li>
+				<li><b>What the agent remembers.</b> Memory exists here, it is per repository, and a person can read and correct it. That last part seems to be the important one: memory nobody can inspect is a liability.</li>
+				<li><b>Approval fatigue.</b> The outcome tracking is the missing half of the gate. A gate tells you someone clicked approve; outcomes tell you whether the approval was worth having.</li>
+			</ul>
+		</section>
+
+		<section>
+			<h2>Things the product doesn't do for you</h2>
+			<ul>
+				<li><b>Nothing creates the first admin.</b> The role is set in the database once.</li>
+				<li><b>An unreadable secret raises no visible error.</b> The task just runs without it.</li>
+				<li><b>"Last indexed" updates on failure too.</b> After an embedding outage the index goes quietly stale until someone reindexes.</li>
+				<li><b>Tasks started from the web dialog skip the daily limits.</b> Per-task budget and concurrency are the limits that always hold.</li>
+				<li><b>Important events are logged at warning level</b>, below the default log level.</li>
+			</ul>
+		</section>
+
+		<section>
+			<h2>Open questions</h2>
+			<ol>
+				<li>How many pull requests is "a meaningful number" before loosening review? The console warns that percentages below 30 tasks are only indicative, which is a floor, not an answer.</li>
+				<li>Should the screenshots be retaken on an install with real activity, so the Outcomes and Cost pages show something worth reading?</li>
+				<li>Is the admin's daily check a candidate for an automation of its own, with a person reading the summary instead of five pages?</li>
+				<li>Where should a per-person cost view live: the admin console, or each person's own usage page?</li>
+			</ol>
+		</section>
+
+		<section>
+			<h2>Discussion log</h2>
+			<article class="entry">
+				<header><b>Entry 1 · 12 Nov 2026</b><span>Console captured, strategy guide written</span></header>
+				<p>Set the platform up locally, captured the admin console, added the screenshots to the admin training modules, and wrote a strategy guide as a ninth module. Assembled the nine modules into one PDF.</p>
+				<p>First read: the quality pages are the interesting part. Access and cost controls are expected. A decision log, tracked pull request outcomes, and inspectable agent memory are what let an admin argue for less review with evidence instead of optimism.</p>
+				<p>The weak spot in this capture is the data. A new install has one task and no outcomes, so the most interesting pages are shown empty.</p>
+			</article>
+			<article class="entry next">
+				<header><b>Entry 2 · date</b><span>Next session</span></header>
+				<p>Append the next discussion here. Keep earlier entries unchanged.</p>
+			</article>
+		</section>
+	</main>
+
+	<footer>
+		<span>Christopher Hamm · unlisted · last updated 12 Nov 2026</span>
+		<a href="/projects/special/">Special Projects</a>
+	</footer>
+</div>
+</body>
+</html>
