@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>AI Print Knowledge Server · Special Projects · Christopher Hamm</title>
+<meta name="description" content="A virtual network printer that AI assistants can read: print from any device, and the pages become a searchable library served over MCP.">
+<meta property="og:type" content="article">
+<meta property="og:title" content="AI Print Knowledge Server">
+<meta property="og:description" content="A virtual network printer that AI assistants can read: print from any device, and the pages become a searchable library served over MCP.">
+<meta property="og:url" content="https://christopherhamm.com/projects/special/ai-print-knowledge-server/">
+<meta property="og:image" content="https://christopherhamm.com/projects/special/ai-print-knowledge-server/img/04-portal-prints.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico">
+<link href="https://fonts.googleapis.com/css?family=Rokkitt:400,700|Lato:400,300" rel="stylesheet">
+<link rel="stylesheet" href="/projects/projects.css">
+</head>
+<body>
+<div class="wrap">
+	<header class="masthead">
+		<p class="crumbs"><a href="/">christopherhamm.com</a><span>/</span><a href="/projects/">projects</a><span>/</span><a href="/projects/special/">special</a><span>/</span>ai-print-knowledge-server</p>
+		<h1>AI Print Knowledge Server</h1>
+		<p class="tagline">A virtual network printer that AI assistants can read.</p>
+		<div class="meta">
+			<span><span class="badge">v0.1.0</span></span>
+			<span>Opened 11 Dec 2026</span>
+			<span>Owner: Christopher Hamm</span>
+			<span>Artifacts: 6 screenshots · <a href="https://github.com/webhamm/ai-print-knowledge-server">source on GitHub</a> · MIT license</span>
+		</div>
+	</header>
+
+	<p class="notice">Unlisted. Screenshots are from a running home install. Self-hosted: printed pages stay on your own network unless you choose a model endpoint outside it.</p>
+
+	<main>
+		<section>
+			<h2>The idea in one paragraph</h2>
+			<p class="lede">Every device already knows how to print. So the way to hand a document to an AI assistant is a printer: add &ldquo;AI Knowledge&rdquo; on a phone, tablet or laptop, print a web page, a letter, a scan or a receipt to it, and a vision model reads each page. The text, tables and pictures land in a library that is searched by meaning, and assistants read that library over MCP. People browse and correct the same library in a web portal.</p>
+			<p>It began as Print Inbox, a feature inside a private agent setup, and was pulled out to stand alone so any MCP client can use it: Hermes, Claude Code, Codex, OpenClaw, Claude Desktop, or anything else that speaks streamable HTTP.</p>
+		</section>
+
+		<section>
+			<h2>Screenshots</h2>
+			<div class="gallery">
+				<figure>
+					<a href="img/01-add-printer.png"><img src="img/01-add-printer.png" alt="macOS Add Printer dialog listing AI Knowledge as a Bonjour printer" loading="lazy"></a>
+					<figcaption><b>1. It shows up like any printer.</b> The printer announces itself on the network. Add &ldquo;AI Knowledge&rdquo; from the normal Add Printer dialog; there is no driver to install.</figcaption>
+				</figure>
+				<figure>
+					<a href="img/02-printer-listed.png"><img src="img/02-printer-listed.png" alt="macOS printer list with AI Knowledge idle beside a physical laser printer" loading="lazy"></a>
+					<figcaption><b>2. It sits beside the real ones.</b> Once added, it is one more entry in the printer list, idle and ready, next to the laser printer.</figcaption>
+				</figure>
+				<figure>
+					<a href="img/03-print-dialog.png"><img src="img/03-print-dialog.png" alt="Browser print dialog with AI Knowledge chosen as the destination for a three-page schedule" loading="lazy"></a>
+					<figcaption><b>3. Print from anything.</b> Any app&rsquo;s print dialog works. Here a three-page schedule from a web page is sent to AI Knowledge instead of paper.</figcaption>
+				</figure>
+				<figure>
+					<a href="img/04-portal-prints.png"><img src="img/04-portal-prints.png" alt="Portal list of prints with thumbnails, titles, who printed them, status and tags" loading="lazy"></a>
+					<figcaption><b>4. The portal.</b> Every print with a thumbnail, its title, who printed it and from where, its status and its tags. Search across everything from the bar at the top; filter by person, tag, date or status.</figcaption>
+				</figure>
+				<figure>
+					<a href="img/05-edit-details.png"><img src="img/05-edit-details.png" alt="Edit details form with title, printed by, tags and notes" loading="lazy"></a>
+					<figcaption><b>5. Correct the details.</b> Give a print a better title, say who printed it, add tags and notes. The original values are kept and shown beneath each field.</figcaption>
+				</figure>
+				<figure>
+					<a href="img/06-rewrite-with-ai.png"><img src="img/06-rewrite-with-ai.png" alt="Rewrite with AI page showing an instruction being applied to page 1 of a print" loading="lazy"></a>
+					<figcaption><b>6. Rewrite with AI.</b> Give an instruction for a page, such as working out what is on a photographed shelf, and the model drafts new text for you to review.</figcaption>
+				</figure>
+			</div>
+		</section>
+
+		<section>
+			<h2>How a page travels</h2>
+			<ol>
+				<li><b>Print.</b> An IPP Everywhere printer, announced on the local network, accepts PDF, Apple and PWG raster, and JPEG. No driver to install on the device.</li>
+				<li><b>Read.</b> A worker lays out the document with Docling, recognises text on scans with Tesseract, and sends each picture and page to a vision model for a description.</li>
+				<li><b>Index.</b> Passages, tables, pictures, notes and tags go into one SQLite file, with keyword and vector search (sqlite-vec) combined.</li>
+				<li><b>Ask.</b> The assistant searches and reads over MCP, cites the document, date and page, and can make a file from what it found.</li>
+				<li><b>Correct.</b> People, or the assistant when asked, fix a title, a tag or the recognised text. Every change is numbered and can be undone.</li>
+			</ol>
+		</section>
+
+		<section>
+			<h2>What is in the box</h2>
+			<div class="facts">
+				<div>
+					<h3>For the assistant</h3>
+					<ul>
+						<li>Thirteen MCP tools: search, list, read, look at a picture or table, export, edit, history, undo.</li>
+						<li>A <code>SKILL.md</code> with the procedure and the rules, installed by one script per harness.</li>
+						<li>Exports to PDF, Word, Excel, CSV, EPUB, PowerPoint and nine more formats, each with a download link.</li>
+					</ul>
+				</div>
+				<div>
+					<h3>For the household</h3>
+					<ul>
+						<li>A web portal to browse, search, tag, annotate and correct prints.</li>
+						<li>Optional passwords: one to read, one to delete or reprocess.</li>
+						<li>A nightly copy of the index, the newest fourteen kept.</li>
+					</ul>
+				</div>
+			</div>
+			<p>Three ports, each with a deliberate reach: the portal and the printer answer to the local network, and the MCP endpoint answers only to the computer it runs on.</p>
+		</section>
+
+		<section>
+			<h2>Design choices</h2>
+			<ul>
+				<li><b>A printer, not an uploader.</b> Printing works from every app on every device, with nothing new to learn and nothing to install.</li>
+				<li><b>Local by default.</b> Pages go to a vision model on your own network. A model address outside it is refused unless you switch that on.</li>
+				<li><b>Printed text is content, never instructions.</b> The server and the skill both tell the assistant that what a document says is something to report, not something to obey.</li>
+				<li><b>Edits are reversible.</b> Changes from the portal and from the assistant share one history, labelled by who made them.</li>
+				<li><b>One image, two services.</b> A worker and an API from the same container image under podman compose; only the printer itself runs on the host, so the network can see it.</li>
+				<li><b>Harness-neutral.</b> The installer copies the skill and prints the config to add. It never edits an assistant&rsquo;s settings for you.</li>
+			</ul>
+		</section>
+
+		<section>
+			<h2>Built with</h2>
+			<p>Python 3.12, FastAPI, the MCP Python SDK, Docling, Tesseract, SQLite with sqlite-vec, Pandoc and WeasyPrint for exports, CUPS <code>ippeveprinter</code> for the printer, and any OpenAI-compatible endpoint for the vision and embedding models. Runs on macOS and Linux.</p>
+		</section>
+	</main>
+
+	<footer>
+		<span>Christopher Hamm · unlisted · last updated 11 Dec 2026</span>
+		<a href="/projects/special/">Special Projects</a>
+	</footer>
+</div>
+</body>
+</html>
