@@ -10,7 +10,8 @@
 <meta property="og:title" content="AI Print Knowledge Server">
 <meta property="og:description" content="A virtual network printer that AI assistants can read: print from any device, and the pages become a searchable library served over MCP.">
 <meta property="og:url" content="https://christopherhamm.com/projects/special/ai-print-knowledge-server/">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://christopherhamm.com/projects/special/ai-print-knowledge-server/img/04-portal-prints.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico">
 <link href="https://fonts.googleapis.com/css?family=Rokkitt:400,700|Lato:400,300" rel="stylesheet">
 <link rel="stylesheet" href="/projects/projects.css">
@@ -25,17 +26,47 @@
 			<span><span class="badge">v0.1.0</span></span>
 			<span>Opened 11 Dec 2026</span>
 			<span>Owner: Christopher Hamm</span>
-			<span>Artifacts: <a href="https://github.com/webhamm/ai-print-knowledge-server">source on GitHub</a></span>
+			<span>Artifacts: 6 screenshots · <a href="https://github.com/webhamm/ai-print-knowledge-server">source on GitHub</a></span>
 		</div>
 	</header>
 
-	<p class="notice">Unlisted. Self-hosted: printed pages stay on your own network unless you choose a model endpoint outside it.</p>
+	<p class="notice">Unlisted. Screenshots are from a running home install. Self-hosted: printed pages stay on your own network unless you choose a model endpoint outside it.</p>
 
 	<main>
 		<section>
 			<h2>The idea in one paragraph</h2>
 			<p class="lede">Every device already knows how to print. So the way to hand a document to an AI assistant is a printer: add &ldquo;AI Knowledge&rdquo; on a phone, tablet or laptop, print a web page, a letter, a scan or a receipt to it, and a vision model reads each page. The text, tables and pictures land in a library that is searched by meaning, and assistants read that library over MCP. People browse and correct the same library in a web portal.</p>
 			<p>It began as Print Inbox, a feature inside a private agent setup, and was pulled out to stand alone so any MCP client can use it: Hermes, Claude Code, Codex, OpenClaw, Claude Desktop, or anything else that speaks streamable HTTP.</p>
+		</section>
+
+		<section>
+			<h2>Screenshots</h2>
+			<div class="gallery">
+				<figure>
+					<a href="img/01-add-printer.png"><img src="img/01-add-printer.png" alt="macOS Add Printer dialog listing AI Knowledge as a Bonjour printer" loading="lazy"></a>
+					<figcaption><b>1. It shows up like any printer.</b> The printer announces itself on the network. Add &ldquo;AI Knowledge&rdquo; from the normal Add Printer dialog; there is no driver to install.</figcaption>
+				</figure>
+				<figure>
+					<a href="img/02-printer-listed.png"><img src="img/02-printer-listed.png" alt="macOS printer list with AI Knowledge idle beside a physical laser printer" loading="lazy"></a>
+					<figcaption><b>2. It sits beside the real ones.</b> Once added, it is one more entry in the printer list, idle and ready, next to the laser printer.</figcaption>
+				</figure>
+				<figure>
+					<a href="img/03-print-dialog.png"><img src="img/03-print-dialog.png" alt="Browser print dialog with AI Knowledge chosen as the destination for a three-page schedule" loading="lazy"></a>
+					<figcaption><b>3. Print from anything.</b> Any app&rsquo;s print dialog works. Here a three-page schedule from a web page is sent to AI Knowledge instead of paper.</figcaption>
+				</figure>
+				<figure>
+					<a href="img/04-portal-prints.png"><img src="img/04-portal-prints.png" alt="Portal list of prints with thumbnails, titles, who printed them, status and tags" loading="lazy"></a>
+					<figcaption><b>4. The portal.</b> Every print with a thumbnail, its title, who printed it and from where, its status and its tags. Search across everything from the bar at the top; filter by person, tag, date or status.</figcaption>
+				</figure>
+				<figure>
+					<a href="img/05-edit-details.png"><img src="img/05-edit-details.png" alt="Edit details form with title, printed by, tags and notes" loading="lazy"></a>
+					<figcaption><b>5. Correct the details.</b> Give a print a better title, say who printed it, add tags and notes. The original values are kept and shown beneath each field.</figcaption>
+				</figure>
+				<figure>
+					<a href="img/06-rewrite-with-ai.png"><img src="img/06-rewrite-with-ai.png" alt="Rewrite with AI page showing an instruction being applied to page 1 of a print" loading="lazy"></a>
+					<figcaption><b>6. Rewrite with AI.</b> Give an instruction for a page, such as working out what is on a photographed shelf, and the model drafts new text for you to review.</figcaption>
+				</figure>
+			</div>
 		</section>
 
 		<section>
