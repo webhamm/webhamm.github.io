@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="color-scheme" content="dark">
+<title>Handbell Note Detector</title>
+<meta name="description" content="Listens for handbell strikes in the browser: live pitch, waveform, spectrum, and E4, F4 and G4 detection confirmed by the 3f overtone.">
+<link rel="icon" href="/favicon.ico">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<style>
+	:root {
+		--bg: #0a0f0e;
+		--panel: #111917;
+		--well: #0b1211;
+		--line: #22302c;
+		--text: #e3ece8;
+		--muted: #93a69f;
+		--lock: #4ade80;
+		--over: #fbbf24;
+		--bad: #fb7185;
+	}
+	body { margin: 0; background: var(--bg); color: var(--text); font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+	.mono { font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+	.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+	.muted { color: var(--muted); }
+	:focus-visible { outline: 2px solid var(--lock); outline-offset: 2px; }
+
+	.btn { border: 1px solid var(--line); background: #18231f; color: var(--text); border-radius: 7px; padding: .5rem .85rem; font-size: .875rem; line-height: 1.25rem; cursor: pointer; white-space: nowrap; }
+	.btn:hover { background: #20302a; border-color: #35493f; }
+	.btn:active { transform: translateY(1px); }
+	.btn:disabled { opacity: .5; cursor: not-allowed; }
+	.btn-primary { background: var(--lock); border-color: var(--lock); color: #05200f; font-weight: 600; }
+	.btn-primary:hover { background: #6ee79a; border-color: #6ee79a; }
+	.btn-primary[aria-pressed="true"] { background: transparent; color: var(--bad); border-color: var(--bad); }
+
+	canvas { display: block; width: 100%; background: var(--well); border-radius: 6px; }
+
+	#note { font-size: clamp(5rem, 15vw, 8.5rem); line-height: 1; font-weight: 700; letter-spacing: -.04em; color: #54675f; transition: color .15s; }
+	#note sub { font-size: .42em; font-weight: 500; letter-spacing: 0; bottom: -.12em; }
+	#note[data-state="live"] { color: var(--text); }
+	#note[data-state="locked"] { color: var(--lock); text-shadow: 0 0 34px rgba(74, 222, 128, .3); }
+	#note[data-state="held"] { color: #86b99a; }
+
+	.tuner { position: relative; height: 34px; background: var(--well); border: 1px solid var(--line); border-radius: 6px; overflow: hidden;
+		background-image: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px 10%); }
+	.tuner .zone { position: absolute; inset: 0 45%; background: rgba(74, 222, 128, .15); }
+	.tuner .mid { position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: #5d776c; }
+	#needle { position: absolute; top: 3px; bottom: 3px; left: 50%; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--over); opacity: 0; transition: left .09s linear, opacity .2s; }
+
+	.bell { transition: border-color .12s, box-shadow .12s, background-color .12s; }
+	.bell .name { color: #60746b; transition: color .12s; }
+	.bell[data-state="lit"] { border-color: var(--lock); background: #12241b; box-shadow: 0 0 calc(10px + 30px * var(--glow, 0)) rgba(74, 222, 128, calc(.12 + .38 * var(--glow, 0))); }
+	.bell[data-state="lit"] .name, .bell[data-state="lit"] .state { color: var(--lock); }
+	.bell[data-state="rejected"] { border-color: var(--over); }
+	.bell[data-state="rejected"] .name, .bell[data-state="rejected"] .state { color: var(--over); }
+	.meter { height: 6px; background: var(--well); border-radius: 3px; overflow: hidden; }
+	.meter > i { display: block; height: 100%; width: 100%; transform: scaleX(0); transform-origin: left; background: var(--lock); }
+	.meter > i.over { background: var(--over); }
+
+	#gate { width: 100%; accent-color: var(--lock); cursor: pointer; }
+	.switch { appearance: none; -webkit-appearance: none; flex: none; width: 42px; height: 24px; border-radius: 12px; background: #2a3a34; position: relative; cursor: pointer; transition: background .15s; }
+	.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #dbe6e1; transition: transform .15s; }
+	.switch:checked { background: #22a355; }
+	.switch:checked::after { transform: translateX(18px); }
+	.seg { display: inline-flex; position: relative; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+	.seg label { cursor: pointer; }
+	.seg input { position: absolute; opacity: 0; pointer-events: none; }
+	.seg span { display: block; padding: .4rem .9rem; font-size: .875rem; color: var(--muted); }
+	.seg input:checked + span { background: #22362d; color: var(--lock); }
+	.seg input:focus-visible + span { outline: 2px solid var(--lock); outline-offset: -2px; }
+
+	#logBox { height: 330px; overflow: auto; }
+	#logBox table { width: 100%; border-collapse: collapse; font-size: .8125rem; }
+	#logBox th { position: sticky; top: 0; background: var(--panel); text-align: left; font-weight: 500; color: var(--muted); padding: .4rem .6rem; border-bottom: 1px solid var(--line); }
+	#logBox td { padding: .4rem .6rem; border-bottom: 1px solid #1a2522; white-space: nowrap; }
+	#logBox .num { text-align: right; }
+	@media (max-width: 480px) { #logBox table { font-size: .75rem; } #logBox th, #logBox td { padding-inline: .35rem; } }
+	summary { cursor: pointer; }
+	@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="mx-auto max-w-6xl px-4 py-5 sm:px-6 space-y-4">
+
+	<header class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+		<div class="min-w-0">
+			<h1 class="text-xl font-semibold sm:text-2xl">Handbell Note Detector</h1>
+			<p id="status" class="muted text-sm" role="status">Ready. Start the microphone or play a demo bell.</p>
+		</div>
+		<div class="flex flex-col items-start gap-1 sm:items-end">
+			<button id="micBtn" type="button" class="btn btn-primary" aria-pressed="false">Start microphone</button>
+			<p class="muted text-xs">Live mic needs <code class="mono">https://</code> or <code class="mono">http://localhost</code>, e.g. <code class="mono">python3 -m http.server 8000</code></p>
+		</div>
+	</header>
+
+	<details class="panel px-4 py-3" open>
+		<summary class="text-sm font-medium">Demo mode <span class="muted font-normal">(no microphone needed)</span></summary>
+		<div class="mt-3 flex flex-wrap items-center gap-2" id="demoBar">
+			<button type="button" class="btn mono" data-demo="E4">E4</button>
+			<button type="button" class="btn mono" data-demo="F4">F4</button>
+			<button type="button" class="btn mono" data-demo="G4">G4</button>
+			<button type="button" class="btn mono" data-demo="A4" title="Not a target bell: no card should light">A4</button>
+			<button type="button" class="btn" data-demo="seq">Ring E, F, G</button>
+			<button type="button" class="btn" data-demo="pure" title="A plain sine at E4. With 3f gating on, it should be held back.">E4 without overtone</button>
+			<label class="flex items-center gap-2 text-sm muted sm:ml-auto"><input id="speaker" type="checkbox" class="switch" checked> Play through speakers</label>
+		</div>
+	</details>
+
+	<main class="space-y-4">
+		<div class="grid gap-4 lg:grid-cols-5">
+			<section class="panel p-5 lg:col-span-2" aria-label="Current pitch">
+				<div class="flex items-end justify-between gap-3">
+					<div id="note" class="mono" data-state="idle">–</div>
+					<div class="mono text-right">
+						<div class="text-2xl sm:text-3xl whitespace-nowrap"><span id="hz">---.--</span> <span class="muted text-base">Hz</span></div>
+						<div class="muted text-sm"><span id="cents">--</span> cents</div>
+					</div>
+				</div>
+				<div class="tuner mt-5" aria-hidden="true"><div class="zone"></div><div class="mid"></div><div id="needle"></div></div>
+				<div class="mono muted mt-1 flex justify-between text-xs" aria-hidden="true"><span>-50¢</span><span>0</span><span>+50¢</span></div>
+			</section>
+
+			<section class="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:col-span-3" id="bells" aria-label="Target bells"></section>
+		</div>
+
+		<div class="grid gap-4 lg:grid-cols-2">
+			<section class="panel p-4">
+				<div class="mb-2 flex items-baseline justify-between text-sm"><h2 class="font-medium">Waveform</h2><span id="waveInfo" class="mono muted text-xs"></span></div>
+				<canvas id="wave" style="height:210px" role="img" aria-label="Oscilloscope view of the incoming audio"></canvas>
+			</section>
+			<section class="panel p-4">
+				<div class="mb-2 flex items-baseline justify-between text-sm"><h2 class="font-medium">Spectrum</h2><span class="mono muted text-xs">200–1450 Hz</span></div>
+				<canvas id="spec" style="height:210px" role="img" aria-label="Frequency spectrum with markers at the E4, F4 and G4 fundamentals and their 3f overtones"></canvas>
+			</section>
+		</div>
+
+		<div class="grid gap-4 lg:grid-cols-5">
+			<section class="panel space-y-5 p-5 lg:col-span-2" aria-label="Detection settings">
+				<div>
+					<div class="flex justify-between text-sm"><label for="gate" class="font-medium">Noise gate</label><span id="gateVal" class="mono"></span></div>
+					<input id="gate" type="range" min="-70" max="-20" step="1" value="-46" class="mt-2">
+					<div class="meter mt-1"><i id="rmsBar"></i></div>
+					<p class="muted mt-1 text-xs">Input level <span id="rmsVal" class="mono">-∞ dBFS</span>. Sound quieter than the gate is ignored.</p>
+				</div>
+				<label class="flex cursor-pointer items-start justify-between gap-4">
+					<span><span class="text-sm font-medium">3f overtone gating</span><span class="muted block text-xs">Count a strike only when its overtone at three times the pitch rings too.</span></span>
+					<input id="gating" type="checkbox" class="switch" checked>
+				</label>
+				<div class="flex items-start justify-between gap-4">
+					<div><div class="text-sm font-medium" id="modeLbl">After a strike</div><p class="muted text-xs">Hold keeps the note lit until the next bell. Decay fades with the ring.</p></div>
+					<div class="seg flex-none" role="radiogroup" aria-labelledby="modeLbl">
+						<label><input type="radio" name="mode" value="hold"><span>Hold</span></label>
+						<label><input type="radio" name="mode" value="decay" checked><span>Decay</span></label>
+					</div>
+				</div>
+			</section>
+
+			<section class="panel min-w-0 lg:col-span-3" aria-label="Strike log">
+				<div class="flex items-center justify-between px-4 py-3">
+					<h2 class="text-sm font-medium">Strike log <span id="count" class="mono muted">0</span></h2>
+					<button id="clear" type="button" class="btn">Clear log</button>
+				</div>
+				<div id="logBox" tabindex="0" role="region" aria-label="Detected strikes, newest first">
+					<table>
+						<thead><tr><th>Time</th><th>Note</th><th class="num">Hz</th><th class="num">Cents</th><th>3f</th></tr></thead>
+						<tbody id="log"></tbody>
+					</table>
+					<p id="empty" class="muted px-4 py-6 text-sm">No strikes yet. Each bell the detector recognizes is added here.</p>
+				</div>
+			</section>
+		</div>
+	</main>
+</div>
+
+<script>
+"use strict";
+
+/* ===== DSP (no DOM access until the UI section) ===== */
+
+const NAMES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
+const TARGETS = [
+	{ name: "E4", f: 329.63, over: "B5" },
+	{ name: "F4", f: 349.23, over: "C6" },
+	{ name: "G4", f: 392.00, over: "D6" }
+];
+const cents = c => Math.pow(2, c / 1200);
+const toDb = a => 20 * Math.log10(Math.max(a, 1e-9));
+const clamp01 = x => Math.min(1, Math.max(0, x));
+
+function noteOf(freq) {
+	const midi = 69 + 12 * Math.log2(freq / 440);
+	const n = Math.round(midi);
+	return { name: NAMES[((n % 12) + 12) % 12], octave: Math.floor(n / 12) - 1, cents: (midi - n) * 100 };
+}
+
+function rmsOf(buf) {
+	let s = 0;
+	for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
+	return Math.sqrt(s / buf.length);
+}
+
+/* Normalized autocorrelation over the newest samples. Taking the first peak close to the
+   best one avoids octave-down errors; a strong 3f partial alone never gets that close. */
+function detectPitch(buf, sr) {
+	const maxLag = Math.ceil(sr / 80) + 1;
+	const W = Math.min(buf.length - maxLag - 2, Math.round(sr * 0.043));
+	const o = buf.length - W - maxLag - 2;
+	const r = new Float32Array(maxLag + 2);
+	let e0 = 0, e1 = 0;
+	for (let i = 0; i < W; i++) { e0 += buf[o + i] ** 2; e1 += buf[o + i + 1] ** 2; }
+	for (let lag = 1; lag <= maxLag + 1; lag++) {
+		let s = 0;
+		for (let i = 0; i < W; i++) s += buf[o + i] * buf[o + i + lag];
+		r[lag] = 2 * s / (e0 + e1 + 1e-12);
+		e1 += buf[o + lag + W] ** 2 - buf[o + lag] ** 2;
+	}
+	// The lobe around lag zero is not a pitch, so skip to where the curve first goes negative.
+	let start = 2;
+	while (start <= maxLag && r[start] > 0) start++;
+	let best = 0;
+	const peaks = [];
+	for (let l = start; l <= maxLag; l++) {
+		if (r[l] > 0 && r[l] > r[l - 1] && r[l] >= r[l + 1]) {
+			// Compare interpolated heights: at high pitch the true peak often falls between samples.
+			const a = r[l - 1], b = r[l], c = r[l + 1], off = 0.5 * (a - c) / (a - 2 * b + c);
+			const height = b - 0.25 * (a - c) * off;
+			peaks.push({ lag: l + off, height });
+			if (height > best) best = height;
+		}
+	}
+	if (best < 0.8) return null;
+	const pick = peaks.find(p => p.height >= 0.88 * best);
+	const freq = sr / pick.lag;
+	return freq >= 80 && freq <= 2500 ? { freq, clarity: Math.min(1, pick.height) } : null;
+}
+
+/* Amplitude of one frequency in an already windowed block. */
+function goertzel(xw, f, sr, sumW) {
+	const k = 2 * Math.cos(2 * Math.PI * f / sr);
+	let s1 = 0, s2 = 0;
+	for (let i = 0; i < xw.length; i++) { const s = xw[i] + k * s1 - s2; s2 = s1; s1 = s; }
+	return 2 * Math.sqrt(Math.max(0, s1 * s1 + s2 * s2 - k * s1 * s2)) / sumW;
+}
+
+function createBellDetector(sr, N) {
+	const hann = new Float32Array(N), xw = new Float32Array(N);
+	let sumW = 0;
+	for (let i = 0; i < N; i++) { hann[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N); sumW += hann[i]; }
+	const G = f => goertzel(xw, f, sr, sumW);
+	const fillMs = N / sr * 1000;
+	const PROBES = [-50, -25, 0, 25, 50];
+	const bells = TARGETS.map(t => ({ t, phase: "idle", hist: [], confidence: 0 }));
+	let last = null;
+
+	function measure(t) {
+		const p = PROBES.map(c => G(t.f * cents(c)));
+		let i = p.indexOf(Math.max(...p));
+		const centered = i > 0 && i < 4;
+		i = Math.min(3, Math.max(1, i));
+		const [a, b, c] = [p[i - 1], p[i], p[i + 1]].map(v => Math.log(v + 1e-12));
+		const curve = a - 2 * b + c;
+		const off = curve < 0 ? Math.max(-1, Math.min(1, 0.5 * (a - c) / curve)) : 0;
+		const hz = t.f * cents(PROBES[i] + 25 * off);
+		const amp = Math.max(p[1], p[2], p[3]);
+		// Semitone neighbours tell a real tone from leakage of the note next door.
+		const side = Math.max(G(t.f * cents(-100)), G(t.f * cents(100)));
+		const amp3 = Math.max(...[-30, -15, 0, 15, 30].map(c => G(3 * hz * cents(c))));
+		const floor3 = (G(3 * hz * cents(-150)) + G(3 * hz * cents(150))) / 2;
+		// A strong tone at f/2 or f/3 means "f" is itself an overtone of a lower note.
+		const sub = Math.max(G(hz / 2), G(hz / 3));
+		return {
+			hz, amp, amp3, ratio3: amp3 / (amp + 1e-9),
+			tonal: centered && amp > 0.35 * side,
+			dominance: amp / (amp + side + 1e-9),
+			h3: amp3 > 0.1 * amp && amp3 > 2.5 * floor3 && sub < 0.5 * amp
+		};
+	}
+
+	/* phase: idle -> pending -> ringing | rejected -> idle. Returns the strikes found in this frame. */
+	function process(buf, now, { gate, gating }) {
+		const dt = last === null ? 16 : Math.min(60, now - last);
+		last = now;
+		for (let i = 0; i < N; i++) xw[i] = buf[i] * hann[i];
+		const open = rmsOf(buf) >= gate, on = 0.7 * gate, off = 0.35 * gate;
+		const strikes = [];
+
+		for (const b of bells) {
+			const m = b.m = measure(b.t);
+			const pass = open && m.tonal && m.amp > on;
+
+			if (b.phase === "idle" && pass) Object.assign(b, { phase: "pending", onset: now, ev: 0, h3n: 0, base: null, low: 0 });
+
+			if (b.phase === "pending") {
+				const age = now - b.onset;
+				const rose = !b.base || m.amp > 1.25 * b.base.amp || (m.amp3 > 1.6 * b.base.amp3 && m.amp > b.base.amp);
+				b.ev += pass && rose ? dt : -dt / 2;
+				if (m.h3) b.h3n++;
+				// Wait until the analysis window holds only the new strike.
+				if (age >= fillMs && b.ev >= 50) {
+					const confirmed = b.h3n >= 2;
+					if (confirmed || !gating) {
+						Object.assign(b, { phase: "ringing", hist: [], low: 0 });
+						strikes.push({ bell: b.t, hz: m.hz, confirmed, onset: b.onset });
+					} else if (age > 350) {
+						b.phase = b.base ? "ringing" : "rejected";
+						b.hist = [];
+					}
+				} else if (b.ev < -40 || age > 400) {
+					b.phase = b.base ? "ringing" : "idle";
+					b.hist = [];
+				}
+			} else if (b.phase === "ringing") {
+				// A second strike while still ringing shows up as a jump over the recent average.
+				b.hist.push({ t: now, amp: m.amp, amp3: m.amp3 });
+				while (now - b.hist[0].t > 220) b.hist.shift();
+				const old = b.hist.filter(h => now - h.t > 60);
+				if (old.length > 3 && now - old[0].t > 150) {
+					const base = { amp: 0, amp3: 0 };
+					for (const h of old) { base.amp += h.amp / old.length; base.amp3 += h.amp3 / old.length; }
+					if (pass && (m.amp > 1.4 * base.amp || (m.amp3 > 1.8 * base.amp3 && m.amp3 > 0.1 * m.amp && m.amp > 1.05 * base.amp)))
+						Object.assign(b, { phase: "pending", onset: now, ev: 0, h3n: 0, base });
+				}
+			}
+
+			if (b.phase === "ringing" || b.phase === "rejected") {
+				b.low = m.amp < off || (!open && m.amp < on) ? b.low + dt : 0;
+				if (b.low > 120) b.phase = "idle";
+			}
+			b.ringing = b.phase === "ringing" || (b.phase === "pending" && !!b.base);
+			const tune = 1 - Math.abs(1200 * Math.log2(m.hz / b.t.f)) / 50;
+			const conf = pass ? clamp01(0.45 * clamp01((m.dominance - 0.26) / 0.5) + 0.2 * clamp01(tune) + 0.35 * (m.h3 ? clamp01(0.5 + m.ratio3 * 2) : 0)) : 0;
+			// Overlapping bells beat against each other, so smooth out single-frame dropouts.
+			b.confidence = b.phase === "idle" ? conf : b.confidence + (conf - b.confidence) * Math.min(1, dt / 120);
+		}
+		return strikes;
+	}
+	return { bells, process };
+}
+
+/* Schedules one bell: fundamental, strong 3f, faint 2f, and a short clapper partial. */
+function ringBell(ac, dest, f, when, pure) {
+	const partials = pure ? [[1, 0.36, 1.2]] : [[1, 0.3, 1.2], [3, 0.17, 0.6], [2, 0.012, 0.5], [5.43, 0.03, 0.05]];
+	const bus = ac.createGain();
+	bus.connect(dest);
+	partials.forEach(([mult, amp, tau], i) => {
+		const o = ac.createOscillator(), g = ac.createGain();
+		o.frequency.value = f * mult;
+		g.gain.setValueAtTime(0, when);
+		g.gain.linearRampToValueAtTime(amp, when + 0.004);
+		g.gain.setTargetAtTime(0, when + 0.004, tau);
+		o.connect(g).connect(bus);
+		o.start(when);
+		o.stop(when + tau * 7);
+		if (i === 0) o.onended = () => bus.disconnect();
+	});
+	return bus;
+}
+
+/* ===== UI ===== */
+
+const $ = id => document.getElementById(id);
+const ui = { gate: 0.005, gating: true, hold: false };
+let ac, analyser, demoBus, speakerGain, detector, timeBuf, freqBuf;
+let mic = null, count = 0, lastPitchAt = -1e9, recent = [], waveGain = 1;
+const voices = {};
+
+$("bells").innerHTML = TARGETS.map(t => `
+	<article class="bell panel flex flex-col justify-between gap-4 p-4" data-bell="${t.name}" data-state="idle">
+		<div>
+			<div class="flex items-baseline justify-between gap-2"><h2 class="name mono text-4xl font-bold">${t.name}</h2><span class="state muted text-right text-xs">Waiting</span></div>
+			<p class="mono muted mt-1 text-xs">${t.f.toFixed(2)} Hz<br>3f ${(3 * t.f).toFixed(1)} Hz (${t.over})</p>
+		</div>
+		<div class="mono space-y-2 text-xs">
+			<div><div class="mb-1 flex justify-between"><span class="muted">Energy</span><span class="eTxt">--</span></div><div class="meter"><i class="e"></i></div></div>
+			<div><div class="mb-1 flex justify-between"><span class="muted">3f overtone</span><span class="oTxt">--</span></div><div class="meter"><i class="o over"></i></div></div>
+			<div><div class="mb-1 flex justify-between"><span class="muted">Confidence</span><span class="cTxt">--</span></div><div class="meter"><i class="c"></i></div></div>
+		</div>
+	</article>`).join("");
+const cards = TARGETS.map(t => {
+	const el = document.querySelector(`[data-bell="${t.name}"]`);
+	const q = s => el.querySelector(s);
+	return { el, state: q(".state"), e: q(".e"), o: q(".o"), c: q(".c"), eTxt: q(".eTxt"), oTxt: q(".oTxt"), cTxt: q(".cTxt"), held: null };
+});
+
+const say = msg => { $("status").textContent = msg; };
+
+async function ensureAudio() {
+	if (!ac) {
+		ac = new (window.AudioContext || window.webkitAudioContext)();
+		analyser = ac.createAnalyser();
+		// 4096 samples is about 85 ms at 48 kHz. Double it on high-rate interfaces to keep E4 and F4 apart.
+		analyser.fftSize = ac.sampleRate > 64000 ? 8192 : 4096;
+		analyser.smoothingTimeConstant = 0.6;
+		const mute = ac.createGain();
+		mute.gain.value = 0;
+		analyser.connect(mute).connect(ac.destination); // keeps the graph running without echoing the mic
+		demoBus = ac.createGain();
+		speakerGain = ac.createGain();
+		speakerGain.gain.value = $("speaker").checked ? 1 : 0;
+		demoBus.connect(analyser);
+		demoBus.connect(speakerGain).connect(ac.destination);
+		timeBuf = new Float32Array(analyser.fftSize);
+		freqBuf = new Float32Array(analyser.frequencyBinCount);
+		detector = createBellDetector(ac.sampleRate, analyser.fftSize);
+		requestAnimationFrame(frame);
+	}
+	if (ac.state !== "running") await ac.resume();
+}
+
+function stopMic(msg) {
+	if (mic) { mic.source.disconnect(); mic.stream.getTracks().forEach(t => { t.onended = null; t.stop(); }); mic = null; }
+	$("micBtn").textContent = "Start microphone";
+	$("micBtn").setAttribute("aria-pressed", "false");
+	say(msg || "Microphone stopped.");
+}
+
+async function startMic() {
+	if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+		say("This page can't use the microphone here. Open it over https:// or http://localhost, or use demo mode.");
+		return;
+	}
+	let stream;
+	try {
+		say("Waiting for microphone permission…");
+		stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+		await ensureAudio();
+		const source = ac.createMediaStreamSource(stream);
+		source.connect(analyser);
+		mic = { stream, source };
+		stream.getAudioTracks()[0].onended = () => stopMic("The microphone was disconnected.");
+		$("micBtn").textContent = "Stop microphone";
+		$("micBtn").setAttribute("aria-pressed", "true");
+		say(`Listening at ${(ac.sampleRate / 1000).toFixed(1)} kHz.`);
+	} catch (err) {
+		if (stream) stream.getTracks().forEach(t => t.stop());
+		say(err.name === "NotAllowedError" ? "Microphone access was blocked. Allow it in your browser's site settings, then try again."
+			: err.name === "NotFoundError" ? "No microphone found. Connect one, or use demo mode."
+			: "The microphone couldn't start: " + err.message);
+	}
+}
+
+$("micBtn").onclick = async () => {
+	$("micBtn").disabled = true;
+	try { if (mic) stopMic(); else await startMic(); } finally { $("micBtn").disabled = false; }
+};
+
+const DEMO_HZ = { E4: 329.63, F4: 349.23, G4: 392, A4: 440 };
+async function playDemo(which) {
+	try { await ensureAudio(); } catch (err) { say("Audio couldn't start: " + err.message); return; }
+	const list = which === "seq" ? ["E4", "F4", "G4"] : [which === "pure" ? "E4" : which];
+	list.forEach((n, i) => {
+		const when = ac.currentTime + 0.01 + i * 0.6;
+		// Hitting a ringing bell again replaces its old ring.
+		if (voices[n]) voices[n].gain.setTargetAtTime(0, when, 0.006);
+		voices[n] = ringBell(ac, demoBus, DEMO_HZ[n], when, which === "pure");
+	});
+	if (!mic) say(which === "seq" ? "Demo: ringing E4, F4, G4." : which === "pure" ? "Demo: plain E4 tone with no 3f overtone." : `Demo: ringing ${which}.`);
+}
+$("demoBar").addEventListener("click", e => { const b = e.target.closest("[data-demo]"); if (b) playDemo(b.dataset.demo); });
+$("speaker").onchange = e => { if (speakerGain) speakerGain.gain.setTargetAtTime(e.target.checked ? 1 : 0, ac.currentTime, 0.01); };
+
+function readGate() {
+	const db = +$("gate").value;
+	ui.gate = Math.pow(10, db / 20);
+	$("gateVal").textContent = db + " dBFS";
+	$("gate").setAttribute("aria-valuetext", db + " decibels");
+}
+$("gate").oninput = readGate;
+$("gating").onchange = e => { ui.gating = e.target.checked; };
+document.querySelectorAll("[name=mode]").forEach(r => { r.onchange = () => { ui.hold = r.value === "hold"; if (!ui.hold) releaseHeld(); }; });
+// Browsers can restore form state on reload, so read it rather than assume the defaults.
+readGate();
+ui.gating = $("gating").checked;
+ui.hold = document.querySelector("[name=mode]:checked").value === "hold";
+
+function releaseHeld() { cards.forEach(c => { c.held = null; }); if (performance.now() - lastPitchAt > 250) blankReadout(); }
+$("clear").onclick = () => {
+	$("log").textContent = "";
+	count = 0;
+	$("count").textContent = "0";
+	$("empty").hidden = false;
+	releaseHeld();
+};
+
+const signed = c => (Math.round(c) > 0 ? "+" : "") + (Math.round(c) || 0);
+function logStrike(s) {
+	const at = new Date(Date.now() - (performance.now() - s.onset));
+	const p = (n, w) => String(n).padStart(w, "0");
+	const tr = document.createElement("tr");
+	tr.className = "mono";
+	const cell = (txt, cls, color) => { const td = tr.insertCell(); td.textContent = txt; if (cls) td.className = cls; if (color) td.style.color = color; };
+	cell(`${p(at.getHours(), 2)}:${p(at.getMinutes(), 2)}:${p(at.getSeconds(), 2)}.${p(at.getMilliseconds(), 3)}`, "muted");
+	cell(s.bell.name, "font-bold", "var(--lock)");
+	cell(s.hz.toFixed(2), "num");
+	cell(signed(1200 * Math.log2(s.hz / s.bell.f)), "num");
+	cell(s.confirmed ? "Confirmed" : "Not confirmed", "", s.confirmed ? "var(--lock)" : "var(--over)");
+	$("log").prepend(tr);
+	while ($("log").rows.length > 300) $("log").deleteRow(-1);
+	$("count").textContent = ++count;
+	$("empty").hidden = true;
+}
+
+function blankReadout() {
+	$("note").textContent = "–";
+	$("note").dataset.state = "idle";
+	$("hz").textContent = "---.--";
+	$("cents").textContent = "--";
+	$("needle").style.opacity = 0;
+	recent = [];
+}
+
+function updateReadout(rms, now) {
+	let p = rms >= ui.gate ? detectPitch(timeBuf, ac.sampleRate) : null;
+	// Overlapping bells blend into a false in-between pitch, so follow the strongest one instead.
+	const ringing = detector.bells.filter(b => b.ringing);
+	if (rms >= ui.gate && ringing.length > 1) {
+		const top = ringing.reduce((a, b) => b.m.amp > a.m.amp ? b : a);
+		p = { freq: top.m.hz, clarity: 1 };
+	}
+	if (!p) {
+		if (now - lastPitchAt > 250 && $("note").dataset.state !== "idle") {
+			if (ui.hold) $("note").dataset.state = "held"; else blankReadout();
+			recent = [];
+		}
+		return;
+	}
+	lastPitchAt = now;
+	if (recent.length && Math.abs(1200 * Math.log2(p.freq / recent[recent.length - 1])) > 60) recent = [];
+	recent.push(p.freq);
+	if (recent.length > 7) recent.shift();
+	if (recent.length < 3) return; // ignore one-frame blips
+	const freq = [...recent].sort((a, b) => a - b)[recent.length >> 1];
+	const n = noteOf(freq);
+	const sub = document.createElement("sub");
+	sub.textContent = n.octave;
+	$("note").replaceChildren(n.name, sub);
+	$("note").dataset.state = recent.length >= 6 && p.clarity > 0.92 ? "locked" : "live";
+	$("hz").textContent = freq.toFixed(2);
+	$("cents").textContent = signed(n.cents);
+	const needle = $("needle");
+	needle.style.left = 50 + n.cents + "%";
+	needle.style.opacity = 1;
+	needle.style.background = Math.abs(n.cents) <= 5 ? "var(--lock)" : "var(--over)";
+}
+
+function updateCards(strikes) {
+	if (strikes.length) cards.forEach((c, i) => { if (!detector.bells[i].ringing) c.held = null; });
+	detector.bells.forEach((b, i) => {
+		const c = cards[i];
+		let v = { db: toDb(b.m.amp), ratio: b.m.ratio3, conf: b.confidence };
+		if (strikes.some(s => s.bell === b.t)) c.held = v;
+		else if (c.held && b.ringing && v.db > c.held.db) c.held = v;
+		const held = ui.hold && c.held;
+		if (held) v = c.held;
+		const state = held || b.ringing ? "lit" : b.phase === "rejected" ? "rejected" : "idle";
+		const show = state !== "idle";
+		if (c.el.dataset.state !== state) c.el.dataset.state = state;
+		c.state.textContent = state === "lit" ? (b.ringing ? "Ringing" : "Held") : state === "rejected" ? "Held back: no 3f" : "Waiting";
+		const energy = show ? clamp01((v.db + 60) / 54) : 0;
+		c.el.style.setProperty("--glow", energy.toFixed(3));
+		c.e.style.transform = `scaleX(${energy})`;
+		c.o.style.transform = `scaleX(${show ? clamp01(v.ratio) : 0})`;
+		c.c.style.transform = `scaleX(${show ? v.conf : 0})`;
+		c.eTxt.textContent = show ? v.db.toFixed(0) + " dB" : "--";
+		c.oTxt.textContent = show ? Math.round(v.ratio * 100) + "% of f" : "--";
+		c.cTxt.textContent = show ? Math.round(v.conf * 100) + "%" : "--";
+	});
+}
+
+/* ----- canvases ----- */
+
+function prep(cv) {
+	const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+	const W = Math.round(w * dpr), H = Math.round(h * dpr);
+	if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+	const g = cv.getContext("2d");
+	g.setTransform(dpr, 0, 0, dpr, 0, 0);
+	g.clearRect(0, 0, w, h);
+	return { g, w, h };
+}
+
+function drawWave() {
+	const { g, w, h } = prep($("wave"));
+	g.strokeStyle = "#1b2724";
+	g.lineWidth = 1;
+	g.beginPath();
+	for (let i = 1; i < 10; i++) { const x = Math.round(w * i / 10) + .5; g.moveTo(x, 0); g.lineTo(x, h); }
+	for (let i = 1; i < 4; i++) { const y = Math.round(h * i / 4) + .5; g.moveTo(0, y); g.lineTo(w, y); }
+	g.stroke();
+	g.strokeStyle = "#7dd3fc";
+	g.lineWidth = 1.75;
+	g.beginPath();
+	if (!timeBuf) { g.globalAlpha = .4; g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke(); g.globalAlpha = 1; return; }
+	const span = Math.round(ac.sampleRate * 0.02);
+	let start = timeBuf.length - span * 2, peak = 0;
+	// Start on a rising zero crossing so a steady tone stands still.
+	for (let i = start, end = start + span; i < end; i++) if (timeBuf[i] <= 0 && timeBuf[i + 1] > 0) { start = i; break; }
+	for (let i = 0; i < span; i++) peak = Math.max(peak, Math.abs(timeBuf[start + i]));
+	const want = Math.min(40, Math.max(1, 0.85 / (peak + 1e-6)));
+	waveGain += (want - waveGain) * (want < waveGain ? 0.5 : 0.04);
+	for (let i = 0; i < span; i++) {
+		const y = h / 2 - Math.max(-1, Math.min(1, timeBuf[start + i] * waveGain)) * (h / 2 - 4);
+		if (i) g.lineTo(i / (span - 1) * w, y); else g.moveTo(0, y);
+	}
+	g.stroke();
+	$("waveInfo").textContent = `20 ms, ×${waveGain.toFixed(1)}`;
+}
+
+const F_LO = 200, F_HI = 1450, DB_LO = -95, DB_HI = -8;
+function drawSpectrum() {
+	const { g, w, h } = prep($("spec"));
+	const bottom = h - 18;
+	const X = f => Math.log(f / F_LO) / Math.log(F_HI / F_LO) * w;
+	g.font = "11px ui-monospace, Menlo, Consolas, monospace";
+	g.textAlign = "center";
+	g.lineWidth = 1;
+	for (const f of [300, 400, 500, 600, 800, 1000, 1200]) {
+		const x = Math.round(X(f)) + .5;
+		g.strokeStyle = "#1b2724";
+		g.beginPath(); g.moveTo(x, 0); g.lineTo(x, bottom); g.stroke();
+		g.fillStyle = "#7f938b";
+		g.fillText(f, x, h - 5);
+	}
+	if (freqBuf) {
+		const binHz = ac.sampleRate / analyser.fftSize;
+		g.beginPath();
+		g.moveTo(0, bottom);
+		for (let x = 0; x <= w; x += 1.5) {
+			const k = F_LO * Math.pow(F_HI / F_LO, x / w) / binHz, i = Math.floor(k), t = k - i;
+			const a = Math.max(-200, freqBuf[i]), b = Math.max(-200, freqBuf[i + 1]);
+			g.lineTo(x, bottom - clamp01((a + (b - a) * t - DB_LO) / (DB_HI - DB_LO)) * (bottom - 4));
+		}
+		g.lineTo(w, bottom);
+		g.closePath();
+		g.fillStyle = "rgba(125, 211, 252, .16)";
+		g.fill();
+		g.strokeStyle = "#7dd3fc";
+		g.lineWidth = 1.5;
+		g.stroke();
+	}
+	// Labels step down so E4 and F4 stay readable on narrow screens.
+	TARGETS.forEach((t, i) => {
+		const lit = detector && detector.bells[i].ringing, y = 13 + i * 15;
+		for (const over of [false, true]) {
+			const x = Math.round(X(t.f * (over ? 3 : 1))) + .5, label = over ? t.name + "·3f" : t.name;
+			g.globalAlpha = over ? .65 : 1;
+			g.strokeStyle = over ? "#fbbf24" : lit ? "#4ade80" : "#5f8a72";
+			g.lineWidth = lit && !over ? 2 : 1;
+			g.setLineDash(over ? [3, 4] : []);
+			g.beginPath(); g.moveTo(x, y + 4); g.lineTo(x, bottom); g.stroke();
+			g.setLineDash([]);
+			g.globalAlpha = 1;
+			const tw = g.measureText(label).width + 6;
+			g.fillStyle = "rgba(11, 18, 17, .85)";
+			g.fillRect(x - tw / 2, y - 10, tw, 13);
+			g.fillStyle = over ? "#d9a93a" : lit ? "#4ade80" : "#9dc3ae";
+			g.fillText(label, x, y);
+		}
+	});
+}
+
+function frame(now) {
+	requestAnimationFrame(frame);
+	analyser.getFloatTimeDomainData(timeBuf);
+	analyser.getFloatFrequencyData(freqBuf);
+	const rms = rmsOf(timeBuf), db = toDb(rms);
+	$("rmsVal").textContent = db < -100 ? "-∞ dBFS" : db.toFixed(0) + " dBFS";
+	$("rmsBar").style.transform = `scaleX(${clamp01((db + 70) / 50)})`; // same scale as the slider above it
+	$("rmsBar").style.background = rms >= ui.gate ? "var(--lock)" : "#54675f";
+	const strikes = detector.process(timeBuf, now, ui);
+	strikes.forEach(logStrike);
+	updateReadout(rms, now);
+	updateCards(strikes);
+	drawWave();
+	drawSpectrum();
+}
+
+function drawIdle() { if (!ac) { drawWave(); drawSpectrum(); } }
+window.addEventListener("resize", drawIdle);
+window.addEventListener("load", drawIdle);
+drawIdle();
+</script>
+</body>
+</html>
